@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>郵輪後台管理系統 - CruiseAdmin (Ant Design Edition)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    
+    <!-- Day.js (Ant Design Vue 依賴庫) -->
+    <script src="https://unpkg.com/dayjs/dayjs.min.js"></script>
+    <script src="https://unpkg.com/dayjs/plugin/customParseFormat.js"></script>
+    <script src="https://unpkg.com/dayjs/plugin/weekday.js"></script>
+    <script src="https://unpkg.com/dayjs/plugin/localeData.js"></script>
+    <script src="https://unpkg.com/dayjs/plugin/weekOfYear.js"></script>
+    <script src="https://unpkg.com/dayjs/plugin/weekYear.js"></script>
+    <script src="https://unpkg.com/dayjs/plugin/advancedFormat.js"></script>
+    <script src="https://unpkg.com/dayjs/plugin/quarterOfYear.js"></script>
+
+    <!-- Ant Design Vue 3.x Styles & Library -->
+    <link rel="stylesheet" href="https://unpkg.com/ant-design-vue@3.2.20/dist/antd.min.css">
+    <script src="https://unpkg.com/ant-design-vue@3.2.20/dist/antd.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* 自訂滾動條樣式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        [v-cloak] {
+            display: none !important;
+        }
+
+        /* 覆蓋部分 AntD 預設邊界樣式以融合 Tailwind */
+        .custom-tabs .ant-tabs-nav {
+            margin-bottom: 0 !important;
+        }
+        .custom-tabs .ant-tabs-nav::before {
+            border-bottom: none !important;
+        }
+        .ant-collapse-ghost > .ant-collapse-item > .ant-collapse-content > .ant-collapse-content-box {
+            padding: 0 !important;
+        }
+
+        /* 自訂核取方塊覆蓋：標記為已額滿 */
+        .full-checkbox .ant-checkbox-checked .ant-checkbox-inner {
+            background-color: #ff4d4f !important;
+            border-color: #ff4d4f !important;
+        }
+        .full-checkbox .ant-checkbox-wrapper:hover .ant-checkbox-inner, 
+        .full-checkbox .ant-checkbox:hover .ant-checkbox-inner {
+            border-color: #ff4d4f !important;
+        }
+    </style>
+</head>
+<body class="h-full overflow-hidden text-slate-800">
+    <div id="app" class="h-full flex flex-col" v-cloak>
+        
+        <!-- 頂部頁首 Navbar -->
+        <header class="h-16 bg-white border-b border-slate-100 px-6 flex items-center justify-between z-10 shadow-sm flex-shrink-0">
+            <div class="flex items-center gap-6">
+                <!-- 系統標誌 -->
+                <div class="flex items-center gap-2.5 text-slate-900 text-lg font-bold tracking-wider cursor-pointer" @click="resetToDashboard">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    <span>CruiseAdmin</span>
+                </div>
+                <!-- 垂直分隔線 -->
+                <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+                <!-- 導航路徑 -->
+                <div class="font-semibold text-slate-700 text-sm tracking-wide hidden sm:block">
+                    <span class="text-slate-400">後台總覽</span>
+                    <span class="mx-2 text-slate-300">/</span>
+                    <span class="text-slate-400">Cruise</span>
+                    <span class="mx-2 text-slate-300">/</span>
+                    <span class="text-slate-600 hover:text-blue-600 cursor-pointer" @click="currentView = 'list'">
+                        {{ sidebarSelection === 'approve' ? 'Cruise Itinerary Approve' : '航線管理' }}
+                    </span>
+                    <span v-if="currentView === 'form'" class="mx-2 text-slate-300">/</span>
+                    <span v-if="currentView === 'form'" class="text-slate-800 font-bold">航線詳情與審核</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-sm shadow-inner select-none">
+                    Z
+                </div>
+                <div class="flex flex-col text-left">
+                    <span class="text-xs text-slate-400">系統管理員</span>
+                    <span class="text-sm font-semibold text-slate-700 -mt-1">Admin Zoey</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主畫面容器：包含左側 Sidebar 與右側主內容區 -->
+        <div class="flex-1 flex overflow-hidden">
+            
+            <!-- 左側專業導航選單 (還原圖片樣式與排版) -->
+            <aside class="w-64 bg-white border-r border-slate-100 flex flex-col justify-between overflow-y-auto select-none flex-shrink-0">
+                <div class="py-4">
+                    <!-- 一般選單群 -->
+                    <div class="space-y-1">
+                        <div class="px-6 py-2 text-slate-400 font-medium text-[14px] hover:bg-slate-50 cursor-not-allowed flex items-center justify-between">
+                            <span>Dashboard</span>
+                        </div>
+                        <div class="px-6 py-2 text-slate-400 font-medium text-[14px] hover:bg-slate-50 cursor-not-allowed">
+                            Client
+                        </div>
+                        <div class="px-6 py-2 text-slate-400 font-medium text-[14px] hover:bg-slate-50 cursor-not-allowed">
+                            Membership List
+                        </div>
+                        <div class="px-6 py-2 text-slate-400 font-medium text-[14px] hover:bg-slate-50 cursor-not-allowed flex items-center justify-between">
+                            <span>Non-GDS Orders</span>
+                            <svg class="w-3 h-3 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </div>
+                        <div class="px-6 py-2 text-slate-400 font-medium text-[14px] hover:bg-slate-50 cursor-not-allowed flex items-center justify-between">
+                            <span>Orders</span>
+                            <svg class="w-3 h-3 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                        </div>
+
+                        <!-- Cruise 選單 (展開中狀態) -->
+                        <div class="pt-2">
+                            <div class="px-6 py-2 bg-slate-50/50 text-slate-800 font-semibold text-[14px] flex items-center justify-between border-l-4 border-blue-600">
+                                <span class="text-blue-600">Cruise</span>
+                                <svg class="w-3 h-3 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
+                            </div>
+                            
+                            <!-- Cruise 子選單群 -->
+                            <div class="bg-white py-1 space-y-0.5">
+                                <div class="pl-12 pr-6 py-2 text-slate-400 hover:bg-slate-50 cursor-not-allowed text-[14px]">
+                                    Homepage
+                                </div>
+                                <div class="pl-12 pr-6 py-2 text-slate-400 hover:bg-slate-50 cursor-not-allowed text-[14px]">
+                                    Brand
+                                </div>
+                                <div class="pl-12 pr-6 py-2 text-slate-400 hover:bg-slate-50 cursor-not-allowed text-[14px]">
+                                    Ship
+                                </div>
+                                
+                                <!-- 新增分頁: Cruise Itinerary Approve -->
+                                <div @click="switchSidebar('approve')"
+                                     :class="sidebarSelection === 'approve' ? 'bg-blue-50/80 text-blue-600 font-bold' : 'text-slate-600 hover:bg-slate-50'"
+                                     class="pl-12 pr-6 py-2 cursor-pointer text-[14px] transition-all flex items-center justify-between">
+                                    <span class="flex items-center gap-1.5">
+                                        <span class="w-1.5 h-1.5 rounded-full" :class="sidebarSelection === 'approve' ? 'bg-blue-500' : 'bg-transparent'"></span>
+                                        Cruise Itinerary Approve
+                                    </span>
+                                    <!-- 待審核總計數 Badge -->
+                                    <a-badge :count="getCountByStatus('pending')" :number-style="{ backgroundColor: '#faad14', color: '#fff', boxShadow: 'none' }" />
+                                </div>
+
+                                <!-- 航線管理頁面 -->
+                                <div @click="switchSidebar('management')"
+                                     :class="sidebarSelection === 'management' ? 'bg-blue-50/80 text-blue-600 font-bold' : 'text-slate-600 hover:bg-slate-50'"
+                                     class="pl-12 pr-6 py-2 cursor-pointer text-[14px] transition-all flex items-center">
+                                    <span class="w-1.5 h-1.5 rounded-full mr-1.5" :class="sidebarSelection === 'management' ? 'bg-blue-500' : 'bg-transparent'"></span>
+                                    航線管理 (上架/過期)
+                                </div>
+
+                                <div class="pl-12 pr-6 py-2 text-slate-400 hover:bg-slate-50 cursor-not-allowed text-[14px]">
+                                    FAQ
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-6 py-2 text-slate-400 font-medium text-[14px] hover:bg-slate-50 cursor-not-allowed flex items-center justify-between">
+                            <span>Management</span>
+                            <svg class="w-3 h-3 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                        </div>
+                        <div class="px-6 py-2 text-slate-400 font-medium text-[14px] hover:bg-slate-50 cursor-not-allowed flex items-center justify-between">
+                            <span class="truncate">Non-GDS Itinerary...</span>
+                            <svg class="w-3 h-3 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                        </div>
+                        <div class="px-6 py-2 text-slate-400 font-medium text-[14px] hover:bg-slate-50 cursor-not-allowed">
+                            Commission
+                        </div>
+                    </div>
+                </div>
+                <div class="p-4 border-t border-slate-100 text-center">
+                    <span class="text-xs text-slate-300">CruiseAdmin v1.2 (AntD)</span>
+                </div>
+            </aside>
+
+            <!-- 右側主要工作內容區 -->
+            <main class="flex-1 overflow-y-auto bg-slate-50/50 p-8">
+                <div class="max-w-6xl mx-auto w-full">
+
+                    <!-- 1. 列表檢視畫面 -->
+                    <div v-if="currentView === 'list'" class="space-y-5">
+                        
+                        <!-- 頂部區段標題說明 -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                            <div>
+                                <h1 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                    <span v-if="sidebarSelection === 'approve'" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                    <span v-else class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                    {{ sidebarSelection === 'approve' ? 'Cruise Itinerary Approve' : '郵輪航線發佈管理' }}
+                                </h1>
+                                <p class="text-xs text-slate-400 mt-1">
+                                    {{ sidebarSelection === 'approve' ? '此區管理「待審核」的異動數據與「下架草稿」的郵輪航線，支援一鍵核准上架與退回封存。' : '此區僅顯示目前「有效上架中」及「歷史已過期結束」的郵輪航線主檔。' }}
+                                </p>
+                            </div>
+                            
+                            <!-- 快速新增按鈕：在「已過期」的情況下會被隱藏（不能新增航線以防誤觸） -->
+                            <a-button v-if="activeTab !== 'expired'" 
+                                      type="primary" 
+                                      shape="round" 
+                                      size="large" 
+                                      @click="openCreateForm" 
+                                      class="flex items-center gap-2 shadow-md">
+                                <template #icon>
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                                </template>
+                                快速新增航線
+                            </a-button>
+                        </div>
+
+                        <!-- 狀態篩選 Tabs 元件 (依據選取選單動態過濾對應頁籤) -->
+                        <div class="bg-white px-6 py-2.5 rounded-3xl shadow-sm border border-slate-100">
+                            <a-tabs v-model:activeKey="activeTab" class="custom-tabs">
+                                <a-tab-pane v-for="tab in currentTabs" :key="tab.key">
+                                    <template #tab>
+                                        <span class="flex items-center gap-2 font-semibold text-sm">
+                                            {{ tab.label }}
+                                            <a-badge :count="getCountByStatus(tab.key)" 
+                                                     :number-style="{ 
+                                                         backgroundColor: activeTab === tab.key ? '#1890ff' : '#f0f0f0', 
+                                                         color: activeTab === tab.key ? '#fff' : '#8c8c8c',
+                                                         boxShadow: 'none'
+                                                     }" />
+                                        </span>
+                                    </template>
+                                </a-tab-pane>
+                            </a-tabs>
+                        </div>
+
+                        <!-- 搜尋與進階過濾條件面板 -->
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-100 items-center">
+                            <!-- 關鍵字搜尋 -->
+                            <div class="relative md:col-span-4">
+                                <a-input v-model:value="searchText" placeholder="搜尋航線代碼或船名" allow-clear>
+                                    <template #prefix>
+                                        <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                                    </template>
+                                </a-input>
+                            </div>
+                            
+                            <!-- 篩選下拉選單 (待審核時自動多一個細項分類篩選，並自適應調整格寬) -->
+                            <div class="gap-2 md:col-span-5" :class="activeTab === 'pending' ? 'grid grid-cols-3' : 'grid grid-cols-2'">
+                                <a-select v-model:value="startPortFilter" class="w-full">
+                                    <a-select-option value="all">全部出發港口</a-select-option>
+                                    <a-select-option v-for="city in cityOptions" :key="city.value" :value="city.value">{{ city.label }}</a-select-option>
+                                </a-select>
+                                <a-select v-model:value="endPortFilter" class="w-full">
+                                    <a-select-option value="all">全部抵達港口</a-select-option>
+                                    <a-select-option v-for="city in cityOptions" :key="city.value" :value="city.value">{{ city.label }}</a-select-option>
+                                </a-select>
+                                <!-- 待審核專屬篩選器 -->
+                                <a-select v-if="activeTab === 'pending'" v-model:value="pendingTypeFilter" class="w-full">
+                                    <a-select-option value="all">全部審核類型</a-select-option>
+                                    <a-select-option value="new">全新航線</a-select-option>
+                                    <a-select-option value="re-approve">待重新審核</a-select-option>
+                                </a-select>
+                            </div>
+
+                            <!-- 日期選擇與收合按鈕 -->
+                            <div class="md:col-span-3 flex items-center gap-2 w-full justify-between md:justify-end">
+                                <a-input v-model:value="dateFilter" type="date" class="w-full md:w-auto" />
+                                <div class="flex gap-1 flex-shrink-0">
+                                    <a-button @click="collapseAll" title="全部收合">
+                                        <template #icon>
+                                            <svg class="w-4 h-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 11l7-7 7 7M5 19l7-7 7 7" /></svg>
+                                        </template>
+                                    </a-button>
+                                    <a-button @click="expandAll" title="全部展開">
+                                        <template #icon>
+                                            <svg class="w-4 h-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 13l-7 7-7-7m14-8l-7 7-7-7" /></svg>
+                                        </template>
+                                    </a-button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 航線折疊卡片列表 (採用 AntDV Collapse 面板) -->
+                        <div class="space-y-4">
+                            <div v-if="filteredData.length === 0" class="text-center py-16 text-slate-400 bg-white rounded-3xl border border-dashed border-slate-200 shadow-inner">
+                                目前無符合條件的郵輪航線資料
+                            </div>
+
+                            <a-collapse v-else v-model:activeKey="expandedKeys" ghost expand-icon-position="right">
+                                <a-collapse-panel v-for="record in filteredData" :key="record.key" class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-4">
+                                    <template #header>
+                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between w-full pr-4 select-none gap-3">
+                                            <div class="flex items-center gap-3 flex-wrap">
+                                                <span class="bg-slate-100 text-slate-700 font-mono font-bold px-2.5 py-1 rounded-lg text-xs border border-slate-200 shadow-sm">
+                                                    {{ record.code }}
+                                                </span>
+                                                
+                                                <!-- 狀態 Tag 渲染：精準對應 tab 狀態呈現 (已過期(expired) & 已封存(archived) 雙重隔離完全不顯示 Tag) -->
+                                                <span v-if="shouldShowTag(record)">
+                                                    <a-tag v-if="getRouteStatus(record) === 'active'" color="success">即將到來</a-tag>
+                                                    <a-tag v-else-if="getRouteStatus(record) === 'pending'" :color="record.apiLogs && record.apiLogs.length > 0 ? 'warning' : 'processing'">
+                                                        {{ record.apiLogs && record.apiLogs.length > 0 ? '待重新審核' : '全新航線' }}
+                                                    </a-tag>
+                                                    <a-tag v-else-if="getRouteStatus(record) === 'draft'" color="blue">草稿</a-tag>
+                                                </span>
+
+                                                <div class="flex items-center gap-2 text-slate-600 font-medium ml-1">
+                                                    <span class="text-slate-800 font-bold">{{ record.startLocation }}</span>
+                                                    <span class="text-slate-300 text-xs">➔</span>
+                                                    <span class="text-slate-800 font-bold">{{ record.endLocation }}</span>
+                                                    <span class="text-slate-300 mx-1">|</span>
+                                                    <span class="text-slate-500 bg-slate-50 px-2 py-0.5 rounded text-xs font-bold border border-slate-100">{{ record.days }} 天行程</span>
+                                                </div>
+                                            </div>
+                                            <div class="text-slate-500 text-sm font-medium flex items-center gap-2">
+                                                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                                                <span>{{ record.startDate }} ~ {{ record.endDate }}</span>
+                                            </div>
+                                        </div>
+                                    </template>
+
+                                    <!-- 右側刪除與自訂圖示插槽 -->
+                                    <template #extra>
+                                        <a-button type="text" danger shape="circle" @click.stop="confirmDelete(record.key)">
+                                            <template #icon>
+                                                <svg class="w-4.5 h-4.5 mx-auto text-slate-400 hover:text-red-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                            </template>
+                                        </a-button>
+                                    </template>
+
+                                    <!-- 展開詳細內容區 -->
+                                    <div class="p-6 px-8 border-t border-slate-100 bg-slate-50/50 flex flex-col lg:flex-row justify-between items-stretch gap-8">
+                                        <div class="flex-1">
+                                            <div class="text-slate-700 font-extrabold mb-4 flex items-center gap-2 text-sm tracking-wide">
+                                                <svg class="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                                                {{ record.shipName }}
+                                            </div>
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                                                <div v-for="(room, rKey) in record.rooms" :key="rKey" class="flex flex-col gap-1.5 bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm hover:border-slate-200 transition-colors">
+                                                    <span class="text-[11px] text-slate-400 font-bold tracking-wider">{{ room.nameZh }}</span>
+                                                    <div class="flex items-center justify-between gap-2 mt-1">
+                                                        <span class="font-mono font-bold text-slate-800 text-sm">NT$ {{ room.discountPrice?.toLocaleString() }}</span>
+                                                        <span v-if="room.isFull" class="text-[10px] text-red-600 font-bold bg-red-50 border border-red-200 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                                            已額滿
+                                                        </span>
+                                                        <span v-else class="text-[10px] text-emerald-600 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                                            可預訂
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- 右側快捷資訊 -->
+                                        <div class="flex flex-col justify-between items-end gap-4 lg:min-w-[240px]">
+                                            <!-- API 異動提示 (僅在待重新審核，且有 API logs 時呈現) -->
+                                            <div v-if="record.apiLogs?.length > 0 && record.approvalStatus === 'pending'" class="text-xs text-amber-700 bg-amber-50/80 p-3.5 rounded-xl border border-amber-200 w-full font-medium shadow-sm flex items-start gap-2">
+                                                <svg class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                                                <span>偵測到 {{ record.apiLogs.length }} 筆 API 異動資訊，需要重新審核。</span>
+                                            </div>
+                                            <div v-else-if="record.approvalStatus === 'pending'" class="text-xs text-blue-700 bg-blue-50/80 p-3.5 rounded-xl border border-blue-200 w-full font-medium shadow-sm flex items-start gap-2">
+                                                <svg class="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                <span>這是全新上傳或手動新增的航線，尚待後台第一次審核上架。</span>
+                                            </div>
+                                            <div class="flex gap-2 w-full justify-end mt-auto">
+                                                <a-button v-if="record.approvalStatus === 'published'" size="small" @click.stop="simulateApiUpdate(record)">
+                                                    模擬 API 異動
+                                                </a-button>
+                                                <a-button type="primary" size="small" @click.stop="openEditForm(record)">
+                                                    {{ record.approvalStatus === 'pending' ? '前往審核' : '編輯詳情' }}
+                                                </a-button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a-collapse-panel>
+                            </a-collapse>
+                        </div>
+                    </div>
+
+                    <!-- 2. 表單與審核詳情頁面 (詳細頁管理) -->
+                    <div v-if="currentView === 'form'" class="space-y-6">
+                        <!-- 表單導航與控制面板 -->
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between bg-white p-4 px-6 rounded-2xl shadow-sm border border-slate-100 sticky top-0 z-10 gap-4">
+                            <div class="flex items-center gap-4">
+                                <button @click="currentView = 'list'" class="flex items-center gap-2 text-slate-600 hover:text-blue-600 transition-colors font-medium">
+                                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                                    <span class="text-base">返回列表</span>
+                                </button>
+                                <span v-if="editingRecord" :class="getBadgeClass(editingRecord.approvalStatus)" 
+                                      class="text-xs font-bold px-3 py-1 rounded-full border">
+                                    當前狀態：{{ getStatusLabel(editingRecord.approvalStatus, editingRecord) }}
+                                </span>
+                            </div>
+                            
+                            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                                <!-- 駁回並封存：當狀態為 pending 待審核時可用 -->
+                                <a-button v-if="editingRecord?.approvalStatus === 'pending'" type="primary" danger @click="handleSave('archived')" class="flex items-center gap-1">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" /></svg>
+                                    駁回並封存
+                                </a-button>
+
+                                <a-button v-if="editingRecord?.approvalStatus === 'published'" danger @click="handleSave('draft')">
+                                    強制下架
+                                </a-button>
+                                <a-button @click="handleSave('draft')" class="flex items-center gap-1.5">
+                                    <template #icon>
+                                        <svg class="w-4 h-4 inline-block -mt-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>
+                                    </template>
+                                    儲存草稿
+                                </a-button>
+                                <a-button type="primary" @click="handleSave('published')" class="flex items-center gap-1.5">
+                                    <template #icon>
+                                        <svg class="w-4 h-4 inline-block -mt-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    </template>
+                                    {{ editingRecord?.approvalStatus === 'pending' ? '完成審核並上架' : '直接上架' }}
+                                </a-button>
+                            </div>
+                        </div>
+
+                        <!-- 頂部 API 異動差異核對 (使用 AntD Alert 樣式) -->
+                        <a-alert v-if="editingRecord?.approvalStatus === 'pending' && editingRecord?.apiLogs?.length > 0"
+                                 type="warning"
+                                 show-icon
+                                 class="rounded-2xl border-[#e8dfc4] bg-[#faf6e9] p-5 shadow-sm"
+                                 style="border-width: 1px;">
+                            <template #message>
+                                <span class="font-extrabold text-[#a8701a] text-base">系統偵測到來自 API 的資料異動，請檢閱後重新審核上架</span>
+                            </template>
+                            <template #description>
+                                <div class="relative pl-6 border-l border-slate-200 space-y-5 mt-4">
+                                    <div v-for="log in editingRecord.apiLogs" :key="log.id" class="relative">
+                                        <span class="absolute -left-[31px] top-1.5 w-3 h-3 rounded-full border-2 border-white bg-[#ef4444]" v-if="log.type.includes('價格')"></span>
+                                        <span class="absolute -left-[31px] top-1.5 w-3 h-3 rounded-full border-2 border-white bg-[#3b82f6]" v-else></span>
+
+                                        <div class="flex flex-col gap-1 text-slate-800">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="font-extrabold text-sm" :class="log.type.includes('價格') ? 'text-red-600' : 'text-blue-600'">
+                                                    [{{ log.type }}]
+                                                </span>
+                                                <span class="font-bold text-slate-800 text-sm">{{ log.message }}</span>
+                                                <span class="text-slate-400 text-xs ml-2 font-medium">{{ log.time }}</span>
+                                            </div>
+
+                                            <!-- 差異比對面板 -->
+                                            <div v-if="log.changes && log.changes.length > 0" class="mt-2 bg-white/90 rounded-xl p-3 px-4 border border-[#e8dfc4] shadow-sm text-xs inline-block max-w-full">
+                                                <div v-for="(change, idx) in log.changes" :key="idx" class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-slate-600">
+                                                    <div class="font-bold text-slate-700 min-w-[120px] flex items-center gap-1.5">
+                                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+                                                        {{ change.field }}
+                                                    </div>
+                                                    <div class="flex items-center gap-2 bg-white px-2.5 py-0.5 rounded border border-slate-100 shadow-inner w-fit">
+                                                        <span class="line-through text-slate-400 decoration-slate-300 font-medium">{{ change.oldValue }}</span>
+                                                        <svg class="w-3.5 h-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
+                                                        <span class="font-extrabold text-red-500">{{ change.newValue }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </a-alert>
+
+                        <!-- 編輯與管理主面板 (詳細頁管理核對區 - 完美整合符合 image_943a3c.png 的頂部頁籤導航) -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                            
+                            <!-- 頂部切換頁籤 -->
+                            <div class="bg-white border-b border-slate-100 px-8 flex gap-8">
+                                <button @click="formTab = 1" 
+                                        class="py-5 relative text-sm sm:text-base font-semibold tracking-wide transition-all focus:outline-none flex items-center gap-1.5"
+                                        :class="formTab === 1 ? 'text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-600'">
+                                    <span>1. 航線基本資訊</span>
+                                    <span v-if="formTab === 1" class="absolute bottom-0 left-0 right-0 h-[3px] bg-blue-600 rounded-full"></span>
+                                </button>
+                                <button @click="formTab = 2" 
+                                        class="py-5 relative text-sm sm:text-base font-semibold tracking-wide transition-all focus:outline-none flex items-center gap-1.5"
+                                        :class="formTab === 2 ? 'text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-600'">
+                                    <span>2. 房型預訂與定價</span>
+                                    <span v-if="formTab === 2" class="absolute bottom-0 left-0 right-0 h-[3px] bg-blue-600 rounded-full"></span>
+                                </button>
+                                <button @click="formTab = 3" 
+                                        class="py-5 relative text-sm sm:text-base font-semibold tracking-wide transition-all focus:outline-none flex items-center gap-1.5"
+                                        :class="formTab === 3 ? 'text-blue-600 font-bold' : 'text-slate-400 hover:text-slate-600'">
+                                    <span>3. 每日行程規劃</span>
+                                    <span v-if="formTab === 3" class="absolute bottom-0 left-0 right-0 h-[3px] bg-blue-600 rounded-full"></span>
+                                </button>
+                            </div>
+
+                            <!-- 各步驟實際內容編輯面板 -->
+                            <div class="p-8">
+                                
+                                <!-- 步驟一：基本資訊 -->
+                                <div v-if="formTab === 1" class="max-w-4xl space-y-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="space-y-1.5">
+                                            <label class="text-sm font-semibold text-slate-600"><span class="text-red-500 mr-1">*</span>航線代碼</label>
+                                            <a-input v-model:value="formFields.code" placeholder="例如: EX20260824CVVBCN" class="font-mono" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-sm font-semibold text-slate-600"><span class="text-red-500 mr-1">*</span>船隻名稱</label>
+                                            <a-input v-model:value="formFields.shipName" placeholder="例如: 地中海榮耀號 MSC Bellissima" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-sm font-semibold text-slate-600"><span class="text-red-500 mr-1">*</span>出發日期 (Start Date)</label>
+                                            <a-input v-model:value="formFields.startDate" type="date" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-sm font-semibold text-slate-600">
+                                                <span class="text-red-500 mr-1">*</span>結束日期 (End Date)
+                                                <span v-if="isDateInvalid" class="text-xs text-red-500 font-normal ml-2">⚠️ 結束日期不可早於出發日期</span>
+                                            </label>
+                                            <a-input v-model:value="formFields.endDate" type="date" :status="isDateInvalid ? 'error' : ''" />
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-sm font-semibold text-slate-600"><span class="text-red-500 mr-1">*</span>航行區域 (洲別)</label>
+                                            <a-select v-model:value="formFields.region" class="w-full">
+                                                <a-select-option v-for="opt in regionOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</a-select-option>
+                                            </a-select>
+                                        </div>
+                                        <div class="space-y-1.5">
+                                            <label class="text-sm font-semibold text-slate-600"><span class="text-red-500 mr-1">*</span>航行天數</label>
+                                            <a-input v-model:value.number="formFields.days" type="number" min="1" suffix="天" />
+                                        </div>
+                                    </div>
+
+                                    <div class="border-t border-slate-100 pt-6">
+                                        <h4 class="text-slate-400 font-bold text-xs tracking-wider uppercase mb-5">起迄港口設定</h4>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            <div class="space-y-1.5">
+                                                <label class="text-sm font-semibold text-slate-600">出發港口</label>
+                                                <a-select v-model:value="formFields.startCity" class="w-full">
+                                                    <a-select-option v-for="city in cityOptions" :key="city.value" :value="city.value">{{ city.label }}</a-select-option>
+                                                </a-select>
+                                            </div>
+                                            <div class="space-y-1.5">
+                                                <label class="text-sm font-semibold text-slate-600">抵達港口</label>
+                                                <a-select v-model:value="formFields.endCity" class="w-full">
+                                                    <a-select-option v-for="city in cityOptions" :key="city.value" :value="city.value">{{ city.label }}</a-select-option>
+                                                </a-select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 步驟二：房型與定價 -->
+                                <div v-if="formTab === 2" class="w-full">
+                                    <a-tabs v-model:activeKey="formRoomTab" tab-position="left" class="w-full">
+                                        <a-tab-pane v-for="rKey in roomKeys" :key="rKey" :tab="roomLabelMap[rKey]">
+                                            <div class="p-4 pl-8 max-w-4xl space-y-6">
+                                                
+                                                <!-- 獨立房型狀態開關卡片 -->
+                                                <div class="bg-white p-5 px-6 rounded-2xl border border-slate-100 flex justify-between items-center shadow-sm relative overflow-hidden">
+                                                    <div class="absolute top-0 left-0 w-1.5 h-full bg-slate-200"></div>
+                                                    <div class="pl-2">
+                                                        <div class="font-extrabold text-slate-700 text-sm">獨立房型預訂狀態開關</div>
+                                                        <div class="text-xs text-slate-400 mt-1 font-medium">若此房型已售罄，請開啟「已額滿」，前台將顯示為不可預訂。</div>
+                                                    </div>
+                                                    <div class="full-checkbox">
+                                                        <a-checkbox v-model:checked="formFields.rooms[rKey].isFull">
+                                                            <span class="font-bold text-sm tracking-wide" :class="formFields.rooms[rKey].isFull ? 'text-[#ff4d4f]' : 'text-slate-500'">
+                                                                標記為已額滿
+                                                            </span>
+                                                        </a-checkbox>
+                                                    </div>
+                                                </div>
+
+                                                <!-- 欄位網格：原價/優惠最低價 -->
+                                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white/50 p-4 rounded-2xl border border-dashed border-slate-200">
+                                                    <div class="space-y-1.5">
+                                                        <label class="text-xs font-bold text-slate-500 tracking-wide">房型名稱 (中文)</label>
+                                                        <a-input v-model:value="formFields.rooms[rKey].nameZh" size="large" class="rounded-xl" />
+                                                    </div>
+                                                    <div class="space-y-1.5">
+                                                        <label class="text-xs font-bold text-slate-500 tracking-wide">原價 (每人/台幣)</label>
+                                                        <a-input v-model:value.number="formFields.rooms[rKey].originalPrice" type="number" prefix="NT$" size="large" class="font-mono rounded-xl" />
+                                                    </div>
+                                                    <div class="space-y-1.5">
+                                                        <label class="text-xs font-bold text-slate-500 tracking-wide">優惠最低價 (每人/台幣)</label>
+                                                        <a-input v-model:value.number="formFields.rooms[rKey].discountPrice" type="number" prefix="NT$" size="large" class="font-mono rounded-xl" />
+                                                    </div>
+                                                    <div></div>
+                                                </div>
+                                            </div>
+                                        </a-tab-pane>
+                                    </a-tabs>
+                                </div>
+
+                                <!-- 步驟三：每日行程規劃 -->
+                                <div v-if="formTab === 3" class="max-w-4xl space-y-6">
+                                    <div class="text-xs text-slate-400 font-semibold mb-2 flex items-center gap-1.5">
+                                        <svg class="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                        在此規劃每一天的停靠港口與時間，詳細行程支援 Markdown 標記（如：**粗體字**）渲染。可勾選「海上日 (Sea Day)」直接免填行程描述。
+                                    </div>
+                                    
+                                    <div v-for="(day, index) in formFields.dailySchedules" :key="index" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 shadow-sm space-y-5">
+                                        
+                                        <!-- 卡片頂部 -->
+                                        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                                            <h4 class="font-extrabold text-slate-700 text-sm flex items-center gap-2">
+                                                <span class="bg-blue-600 text-white w-5 h-5 flex items-center justify-center rounded-full text-xs font-bold">{{ index + 1 }}</span>
+                                                第 {{ index + 1 }} 天 (Day {{ index + 1 }})
+                                            </h4>
+                                            <a-button type="text" danger shape="circle" @click="removeDay(index)">
+                                                <template #icon>
+                                                    <svg class="w-4.5 h-4.5 mx-auto text-slate-400 hover:text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                                </template>
+                                            </a-button>
+                                        </div>
+
+                                        <!-- 橫向配置欄位 -->
+                                        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-end">
+                                            <div class="space-y-1.5 md:col-span-3">
+                                                <label class="text-xs font-bold text-slate-500">抵達日期</label>
+                                                <a-input v-model:value="day.date" type="date" class="rounded-lg font-mono" />
+                                            </div>
+                                            <div class="space-y-1.5 md:col-span-3">
+                                                <label class="text-xs font-bold text-slate-500">停靠港口/城市</label>
+                                                <a-select v-model:value="day.city" class="w-full" :disabled="day.isSeaDay">
+                                                    <a-select-option v-for="city in cityOptions" :key="city.value" :value="city.value">{{ city.label }}</a-select-option>
+                                                </a-select>
+                                            </div>
+                                            <div class="space-y-1.5 md:col-span-3">
+                                                <label class="text-xs font-bold text-slate-500">靠港時間</label>
+                                                <a-input v-model:value="day.dockTime" placeholder="例如：17:00" class="rounded-lg font-mono" :disabled="day.isSeaDay" />
+                                            </div>
+                                            
+                                            <!-- 海上巡遊日 Checkbox -->
+                                            <div class="space-y-1.5 md:col-span-3 pb-2 flex items-center">
+                                                <a-checkbox v-model:checked="day.isSeaDay" @change="handleSeaDayChange(day)">
+                                                    <span class="font-extrabold text-xs tracking-wide" :class="day.isSeaDay ? 'text-blue-600' : 'text-slate-500'">
+                                                        🌊 標記為海上日 (Sea Day)
+                                                    </span>
+                                                </a-checkbox>
+                                            </div>
+                                        </div>
+
+                                        <!-- 下排編輯與預覽區：若為 Sea Day 則智慧隱藏 -->
+                                        <div v-if="!day.isSeaDay" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                            <div class="space-y-1.5">
+                                                <label class="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                                                    <span>行程敘述編輯區</span>
+                                                    <span class="text-[10px] text-slate-400 font-normal bg-slate-150 px-1.5 py-0.5 rounded">支援 Markdown 語法</span>
+                                                </label>
+                                                <a-textarea v-model:value="day.description" :rows="3" placeholder="請輸入本天的具體特色景點與行程規劃敘述..." class="font-mono text-slate-700 leading-relaxed rounded-xl" />
+                                            </div>
+                                            
+                                            <!-- 即時 Markdown 預覽區 -->
+                                            <div class="bg-white p-3.5 rounded-xl border border-slate-200 text-xs text-slate-600 flex flex-col justify-start">
+                                                <div class="text-[10px] text-slate-400 font-bold mb-1.5 tracking-wider uppercase">即時排版預覽</div>
+                                                <div v-html="renderMarkdown(day.description) || '<span class=\'text-slate-300 italic\'>無行程描述資料</span>'" class="leading-relaxed break-words text-slate-700"></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Sea Day 替代提示狀態 -->
+                                        <div v-else class="bg-blue-50/70 border border-dashed border-blue-200 p-4 px-5 rounded-xl flex items-center gap-3 text-xs text-blue-800">
+                                            <span class="text-base">🌊</span>
+                                            <div class="font-medium">
+                                                <strong>今日為海上巡遊 (At Sea)</strong> — 系統已自動排除並免填「行程描述」。前台將為旅客自動呈現奢華船上娛樂放覽。
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <a-button type="dashed" block size="large" @click="addDay" class="flex items-center justify-center gap-2">
+                                        <template #icon>
+                                            <svg class="w-4 h-4 inline-block -mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+                                        </template>
+                                        新增一日行程安排
+                                    </a-button>
+                                </div>
+
+                                <!-- 主面板底部的「下一步 / 上一步」切換按鈕 -->
+                                <div class="flex justify-between items-center border-t border-slate-100 pt-6 mt-8">
+                                    <a-button v-if="formTab > 1" @click="formTab--" size="large" class="flex items-center gap-1.5">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                                        上一步
+                                    </a-button>
+                                    <div v-else></div> <!-- 佔位符 -->
+                                    
+                                    <a-button v-if="formTab < 3" type="primary" @click="formTab++" size="large" class="flex items-center gap-1.5">
+                                        下一步
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                                    </a-button>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- 歷史審核與異動紀錄 -->
+                        <div class="bg-[#f4f7f9] border border-[#cfdadf] rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-1.5 h-full bg-[#475569]"></div>
+                            
+                            <div class="flex items-center gap-2.5 text-[#334155] font-extrabold text-lg mb-6">
+                                <svg class="w-5 h-5 text-[#475569]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                歷史審核與異動紀錄
+                            </div>
+
+                            <div v-if="!editingRecord?.historyLogs || editingRecord.historyLogs.length === 0" class="text-sm text-slate-400 py-3 font-medium">
+                                目前本航線尚無歷史變動與人工審核記錄。
+                            </div>
+
+                            <div v-else class="pl-2 pt-2">
+                                <a-timeline>
+                                    <a-timeline-item v-for="log in editingRecord.historyLogs" :key="log.id" color="blue">
+                                        <div class="flex flex-col gap-1 pb-4">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="font-extrabold text-slate-800 text-sm">[{{ log.action }}]</span>
+                                                <span class="text-slate-400 text-xs font-semibold">{{ log.time }}</span>
+                                                
+                                                <!-- 操作者 Tag -->
+                                                <a-tag :color="log.operator === '系統 API' ? 'blue' : 'green'">
+                                                    {{ log.operator }}
+                                                </a-tag>
+                                            </div>
+                                            
+                                            <!-- 詳細說明 -->
+                                            <div class="text-sm text-slate-600 mt-1 font-medium bg-white/70 p-3 rounded-xl border border-slate-200 shadow-sm inline-block min-w-[320px] max-w-full">
+                                                {{ log.details }}
+                                            </div>
+                                        </div>
+                                    </a-timeline-item>
+                                </a-timeline>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, computed, watch } = Vue;
+
+        const app = createApp({
+            setup() {
+                // --- 狀態定義 ---
+                const sidebarSelection = ref('approve'); // 預設進到 "Cruise Itinerary Approve" 層級
+                const currentView = ref('list'); // 'list' | 'form'
+                
+                // 動態設定選中頁籤
+                const activeTab = ref('pending'); // 預設待審核
+                
+                const searchText = ref('');
+                const startPortFilter = ref('all');
+                const endPortFilter = ref('all');
+                const pendingTypeFilter = ref('all'); // 'all' | 'new' | 're-approve'
+                const dateFilter = ref('');
+                const expandedKeys = ref(['2']); // 預設展開待審核的第二個
+                
+                // Form 專屬 Tab
+                const formTab = ref(1); // 1 | 2 | 3
+                const formRoomTab = ref('inside'); // inside | oceanview | balcony | suite
+                const formFields = ref(null);
+                const editingRecord = ref(null);
+
+                // 當分頁標籤變更時，自動將副篩選器重設為 'all' 防止邏輯衝突
+                watch(activeTab, () => {
+                    pendingTypeFilter.value = 'all';
+                });
+
+                // 全域提示封裝（使用 AntD Message 全域通知）
+                const triggerToast = (text, type = 'success') => {
+                    if (antd && antd.message) {
+                        if (type === 'success') {
+                            antd.message.success(text);
+                        } else if (type === 'warning') {
+                            antd.message.warning(text);
+                        } else if (type === 'error') {
+                            antd.message.error(text);
+                        } else {
+                            antd.message.info(text);
+                        }
+                    }
+                };
+
+                // 拆分兩個不同的層級群組
+                const tabApprove = [
+                    { key: 'pending', label: '待審核' },
+                    { key: 'draft', label: '草稿' },
+                    { key: 'archived', label: '已封存' }
+                ];
+
+                const tabManagement = [
+                    { key: 'active', label: '有效航線' },
+                    { key: 'expired', label: '已過期航線' }
+                ];
+
+                const currentTabs = computed(() => {
+                    return sidebarSelection.value === 'approve' ? tabApprove : tabManagement;
+                });
+
+                // 左側選單切換邏輯
+                const switchSidebar = (mode) => {
+                    sidebarSelection.value = mode;
+                    currentView.value = 'list';
+                    // 自動對應各層級的第一個頁籤
+                    activeTab.value = mode === 'approve' ? 'pending' : 'active';
+                };
+
+                const roomKeys = ['inside', 'oceanview', 'balcony', 'suite'];
+                const roomLabelMap = {
+                    inside: '標準內艙房',
+                    oceanview: '經典海景房',
+                    balcony: '豪華陽台房',
+                    suite: '頂級奢華套房'
+                };
+
+                const cityOptions = [
+                    { value: 'keelung', label: '基隆' },
+                    { value: 'yokohama', label: '橫濱' },
+                    { value: 'genoa', label: '熱那亞' },
+                    { value: 'rome', label: '羅馬' },
+                    { value: 'barcelona', label: '巴塞隆納' },
+                    { value: 'sea', label: '海上巡遊 (Sea Day)' }
+                ];
+
+                const regionOptions = [
+                    { value: '歐洲', label: '歐洲' },
+                    { value: '亞洲', label: '亞洲' },
+                    { value: '加勒比海', label: '加勒比海' }
+                ];
+
+                // --- 初始化航線資料 ---
+                const dataSource = ref([
+                    {
+                        key: '1',
+                        approvalStatus: 'published',
+                        shipName: '地中海榮耀號 MSC Bellissima',
+                        code: 'EX20260824CVVBCN',
+                        days: 8,
+                        region: '歐洲',
+                        startDate: '2026-08-24',
+                        endDate: '2026-08-31',
+                        startLocation: '羅馬',
+                        endLocation: '巴塞隆納',
+                        startCity: 'rome',
+                        endCity: 'barcelona',
+                        rooms: {
+                            inside: { nameZh: '標準內艙房', discountPrice: 42000, originalPrice: 48000, isFull: false },
+                            oceanview: { nameZh: '經典海景房', discountPrice: 48000, originalPrice: 55000, isFull: true },
+                            balcony: { nameZh: '豪華陽台房', discountPrice: 55000, originalPrice: 65000, isFull: false },
+                            suite: { nameZh: '頂級奢華套房', discountPrice: 85000, originalPrice: 100000, isFull: false }
+                        },
+                        dailySchedules: [
+                            { date: '2026-08-24', city: 'rome', dockTime: '18:00', description: '今日於**羅馬奇維塔韋基亞港**辦理登船，即將開啟難忘的地中海航程。', isSeaDay: false }
+                        ],
+                        apiLogs: [],
+                        historyLogs: [
+                            { id: 'h1', time: '2026-05-01 10:00:00', operator: '系統 API', action: '建立航線', details: '自 API 同步建立新航線設定。' },
+                            { id: 'h2', time: '2026-05-02 14:20:00', operator: 'Admin Zoey', action: '初次審核通過', details: '手動核對房價無異動，審核通過並公開上架。' }
+                        ]
+                    },
+                    {
+                        key: '2',
+                        approvalStatus: 'pending',
+                        shipName: '地中海榮耀號 MSC Bellissima',
+                        code: 'EX20260831BCNCVV',
+                        days: 8,
+                        region: '歐洲',
+                        startDate: '2026-08-31',
+                        endDate: '2026-09-07',
+                        startLocation: '巴塞隆納',
+                        endLocation: '羅馬',
+                        startCity: 'barcelona',
+                        endCity: 'rome',
+                        rooms: {
+                            inside: { nameZh: '標準內艙房', discountPrice: 45000, originalPrice: 50000, isFull: false },
+                            oceanview: { nameZh: '經典海景房', discountPrice: 48000, originalPrice: 55000, isFull: false },
+                            balcony: { nameZh: '豪華陽台房', discountPrice: 55000, originalPrice: 65000, isFull: false },
+                            suite: { nameZh: '頂級奢華套房', discountPrice: 85000, originalPrice: 100000, isFull: true }
+                        },
+                        dailySchedules: [
+                            { date: '2026-08-31', city: 'barcelona', dockTime: '17:00', description: '抵達巴塞隆納港口，辦理登船手續，晚上享用特色迎賓晚餐。', isSeaDay: false },
+                            { date: '2026-09-01', city: 'sea', dockTime: '--', description: '', isSeaDay: true }
+                        ],
+                        apiLogs: [
+                            { 
+                                id: 1, 
+                                time: '2026-06-10 11:16:32', 
+                                type: '價格異動', 
+                                message: 'API 同步：發現票價更新',
+                                changes: [
+                                    { field: '內艙房 優惠價', oldValue: 'NT$ 42,000', newValue: 'NT$ 45,000' }
+                                ]
+                            },
+                            { 
+                                id: 2, 
+                                time: '2026-06-10 11:16:32', 
+                                type: '行程異動', 
+                                message: 'API 同步：第3天靠港時間變更',
+                                changes: [
+                                    { field: '第3天 靠港時間', oldValue: '08:00', newValue: '07:00' }
+                                ]
+                            }
+                        ],
+                        historyLogs: [
+                            { id: 'h1', time: '2026-04-15 09:30:00', operator: '系統 API', action: '建立航線', details: '自 API 匯入初始航線架構。' }
+                        ]
+                    },
+                    {
+                        key: '3',
+                        approvalStatus: 'published',
+                        shipName: '海洋光譜號 Spectrum of the Seas',
+                        code: 'SP20230510AS',
+                        days: 5,
+                        region: '亞洲',
+                        startDate: '2023-05-10',
+                        endDate: '2023-05-14',
+                        startLocation: '橫濱',
+                        endLocation: '橫濱',
+                        startCity: 'yokohama',
+                        endCity: 'yokohama',
+                        rooms: {
+                            inside: { nameZh: '標準內艙房', discountPrice: 25000, originalPrice: 28000, isFull: true },
+                            oceanview: { nameZh: '經典海景房', discountPrice: 28000, originalPrice: 32000, isFull: true },
+                            balcony: { nameZh: '豪華陽台房', discountPrice: 32000, originalPrice: 38000, isFull: true },
+                            suite: { nameZh: '頂級奢華套房', discountPrice: 50000, originalPrice: 60000, isFull: true }
+                        },
+                        dailySchedules: [],
+                        apiLogs: [],
+                        historyLogs: [
+                            { id: 'h1', time: '2023-05-15 11:00:00', operator: '系統 API', action: '過期存檔', details: '航線已於 2023-05-14 結束，歸類歷史存檔。' }
+                        ]
+                    },
+                    {
+                        key: '4',
+                        approvalStatus: 'archived',
+                        shipName: '海洋赞禮號 Ovation of the Seas',
+                        code: 'OV20260910KEELUNG',
+                        days: 6,
+                        region: '亞洲',
+                        startDate: '2026-09-10',
+                        endDate: '2026-09-15',
+                        startLocation: '基隆',
+                        endLocation: '橫濱',
+                        startCity: 'keelung',
+                        endCity: 'yokohama',
+                        rooms: {
+                            inside: { nameZh: '標準內艙房', discountPrice: 22000, originalPrice: 26000, isFull: false },
+                            oceanview: { nameZh: '經典海景房', discountPrice: 27000, originalPrice: 31000, isFull: false },
+                            balcony: { nameZh: '豪華陽台房', discountPrice: 35000, originalPrice: 40000, isFull: false },
+                            suite: { nameZh: '頂級奢華套房', discountPrice: 60000, originalPrice: 70000, isFull: true }
+                        },
+                        dailySchedules: [],
+                        apiLogs: [],
+                        historyLogs: [
+                            { id: 'h1', time: '2026-06-01 10:15:00', operator: 'Admin Zoey', action: '駁回並封存', details: '因 API 同步之行程描述缺漏，且票價核對不上，經理駁回並歸檔存檔。' }
+                        ]
+                    },
+                    {
+                        key: '5',
+                        approvalStatus: 'pending',
+                        shipName: '皇家加勒比海洋和悅號 Harmony of the Seas',
+                        code: 'HM20261120KEELUNG',
+                        days: 7,
+                        region: '亞洲',
+                        startDate: '2026-11-20',
+                        endDate: '2026-11-27',
+                        startLocation: '基隆',
+                        endLocation: '橫濱',
+                        startCity: 'keelung',
+                        endCity: 'yokohama',
+                        rooms: {
+                            inside: { nameZh: '標準內艙房', discountPrice: 29000, originalPrice: 34000, isFull: false },
+                            oceanview: { nameZh: '經典海景房', discountPrice: 33000, originalPrice: 39000, isFull: false },
+                            balcony: { nameZh: '豪華陽台房', discountPrice: 42000, originalPrice: 50000, isFull: false },
+                            suite: { nameZh: '頂級奢華套房', discountPrice: 79000, originalPrice: 95000, isFull: false }
+                        },
+                        dailySchedules: [
+                            { date: '2026-11-20', city: 'keelung', dockTime: '18:00', description: '今日自基隆港辦理登船，全新高階郵輪正式啟航。', isSeaDay: false }
+                        ],
+                        apiLogs: [], // 無 API logs 代表這是「全新航線」
+                        historyLogs: [
+                            { id: 'h1', time: '2026-06-15 09:00:00', operator: 'Admin Zoey', action: '建立航線', details: '管理員手動錄入全新航線，尚待第一次審核。' }
+                        ]
+                    }
+                ]);
+
+                // --- 日期合理性檢驗 ---
+                const isDateInvalid = computed(() => {
+                    if (!formFields.value?.startDate || !formFields.value?.endDate) return false;
+                    return new Date(formFields.value.endDate) < new Date(formFields.value.startDate);
+                });
+
+                // --- 簡易 Markdown 解析器 ---
+                const renderMarkdown = (text) => {
+                    if (!text) return '';
+                    let safeText = text
+                        .replace(/&/g, "&amp;")
+                        .replace(/</g, "&lt;")
+                        .replace(/>/g, "&gt;")
+                        .replace(/"/g, "&quot;")
+                        .replace(/'/g, "&#039;");
+                    safeText = safeText.replace(/\*\*(.*?)\*\"/g, '<strong class="font-extrabold text-blue-900">$1</strong>');
+                    return safeText;
+                };
+
+                // --- 狀態判定與歸類邏輯 ---
+                const getRouteStatus = (record) => {
+                    if (record.approvalStatus === 'archived') return 'archived';
+                    if (record.approvalStatus === 'draft') return 'draft';
+                    if (record.approvalStatus === 'pending') return 'pending';
+                    
+                    const isPast = new Date(record.endDate) < new Date('2026-06-10'); // 模擬系統當前時間
+                    return isPast ? 'expired' : 'active';
+                };
+
+                // 新增輔助函式：判斷是否該在列表卡片上顯示狀態 Tag (強制排除 已封存 與 已過期航線 狀態)
+                const shouldShowTag = (record) => {
+                    const status = getRouteStatus(record);
+                    if (status === 'archived' || status === 'expired') {
+                        return false;
+                    }
+                    if (activeTab.value === 'archived' || activeTab.value === 'expired') {
+                        return false;
+                    }
+                    return true;
+                };
+
+                // 各分頁統計數據
+                const getCountByStatus = (status) => {
+                    return dataSource.value.filter(item => getRouteStatus(item) === status).length;
+                };
+
+                // 點擊左側 Logo 重設
+                const resetToDashboard = () => {
+                    switchSidebar('approve');
+                };
+
+                // 格式化顯示狀態文字
+                const getStatusLabel = (status, record) => {
+                    if (status === 'pending') {
+                        const hasApiLogs = record && record.apiLogs && record.apiLogs.length > 0;
+                        return hasApiLogs ? '待重新審核 (API 異動)' : '全新航線 (待初審)';
+                    }
+                    switch (status) {
+                        case 'published': return '有效上架中';
+                        case 'draft': return '草稿';
+                        case 'archived': return '已封存 (審核未通過)';
+                        default: return status;
+                    }
+                };
+
+                // 狀態標示 Badge 樣式
+                const getBadgeClass = (status) => {
+                    switch (status) {
+                        case 'pending': return 'bg-amber-50 text-amber-700 border-amber-200';
+                        case 'published': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                        case 'archived': return 'bg-red-50 text-red-700 border-red-200';
+                        default: return 'bg-slate-50 text-slate-700 border-slate-200';
+                    }
+                };
+
+                // 處理 Sea Day 切換 (清空並禁用欄位)
+                const handleSeaDayChange = (day) => {
+                    if (day.isSeaDay) {
+                        day.city = 'sea';
+                        day.dockTime = '--';
+                        day.description = ''; // 打勾就不需要行程描述
+                    } else {
+                        day.city = 'rome'; // 預設恢復
+                        day.dockTime = '';
+                        day.description = '';
+                    }
+                };
+
+                // --- 資料過濾計算屬性 ---
+                const filteredData = computed(() => {
+                    return dataSource.value.filter(item => {
+                        const status = getRouteStatus(item);
+                        if (activeTab.value !== status) return false;
+
+                        // 1. 在待審核標籤下，依據細部分類過濾
+                        if (activeTab.value === 'pending' && pendingTypeFilter.value !== 'all') {
+                            const hasApiLogs = item.apiLogs && item.apiLogs.length > 0;
+                            if (pendingTypeFilter.value === 're-approve' && !hasApiLogs) return false;
+                            if (pendingTypeFilter.value === 'new' && hasApiLogs) return false;
+                        }
+
+                        // 2. 關鍵字搜尋
+                        if (searchText.value) {
+                            const keyword = searchText.value.toLowerCase();
+                            const matchCode = item.code.toLowerCase().includes(keyword);
+                            const matchShip = item.shipName.toLowerCase().includes(keyword);
+                            if (!matchCode && !matchShip) return false;
+                        }
+
+                        // 3. 港口搜尋
+                        if (startPortFilter.value !== 'all' && item.startCity !== startPortFilter.value) return false;
+                        if (endPortFilter.value !== 'all' && item.endCity !== endPortFilter.value) return false;
+
+                        // 4. 日期搜尋
+                        if (dateFilter.value) {
+                            const target = new Date(dateFilter.value);
+                            const start = new Date(item.startDate);
+                            const end = new Date(item.endDate);
+                            if (target < start || target > end) return false;
+                        }
+
+                        return true;
+                    });
+                });
+
+                // --- 折疊展開控制 ---
+                const expandAll = () => {
+                    expandedKeys.value = filteredData.value.map(item => item.key);
+                };
+                const collapseAll = () => {
+                    expandedKeys.value = [];
+                };
+
+                // 模擬 API 數據異動行為
+                const simulateApiUpdate = (record) => {
+                    const oldPrice = record.rooms.inside.discountPrice;
+                    const newPrice = oldPrice + 2000;
+
+                    const updated = {
+                        ...record,
+                        approvalStatus: 'pending',
+                        rooms: {
+                            ...record.rooms,
+                            inside: { ...record.rooms.inside, discountPrice: newPrice }
+                        },
+                        apiLogs: [
+                            {
+                                id: Date.now(),
+                                time: '2026-06-10 12:00:00',
+                                type: '價格異動',
+                                message: 'API 同步：內艙房價格發生浮動變更',
+                                changes: [
+                                    { field: '內艙房 優惠價', oldValue: `NT$ ${oldPrice.toLocaleString()}`, newValue: `NT$ ${newPrice.toLocaleString()}` }
+                                ]
+                            },
+                            ...(record.apiLogs || [])
+                        ]
+                    };
+
+                    dataSource.value = dataSource.value.map(item => item.key === record.key ? updated : item);
+                    triggerToast('已成功模擬 API 異動，本航線已自動跳回「待重新審核」', 'warning');
+                    
+                    if (editingRecord.value?.key === record.key) {
+                        editingRecord.value = updated;
+                    }
+                };
+
+                // --- 新增 / 編輯表單流 ---
+                const openCreateForm = () => {
+                    editingRecord.value = null;
+                    formFields.value = {
+                        code: '',
+                        shipName: '',
+                        startDate: '',
+                        endDate: '',
+                        region: '歐洲',
+                        days: 7,
+                        startCity: 'rome',
+                        endCity: 'barcelona',
+                        rooms: {
+                            inside: { nameZh: '標準內艙房', discountPrice: 30000, originalPrice: 35000, isFull: false },
+                            oceanview: { nameZh: '經典海景房', discountPrice: 38000, originalPrice: 42000, isFull: false },
+                            balcony: { nameZh: '豪華陽台房', discountPrice: 48000, originalPrice: 55000, isFull: false },
+                            suite: { nameZh: '頂級奢華套房', discountPrice: 75000, originalPrice: 90000, isFull: false }
+                        },
+                        dailySchedules: [],
+                        apiLogs: [], // 初次手動建立，無 API Logs（全新航線）
+                        approvalStatus: 'pending'
+                    };
+                    formTab.value = 1;
+                    currentView.value = 'form';
+                };
+
+                const openEditForm = (record) => {
+                    editingRecord.value = record;
+                    const cloned = JSON.parse(JSON.stringify(record));
+                    if (cloned.dailySchedules) {
+                        cloned.dailySchedules.forEach(day => {
+                            if (day.isSeaDay === undefined) {
+                                day.isSeaDay = (day.city === 'sea');
+                            }
+                        });
+                    }
+                    formFields.value = cloned;
+                    formTab.value = 1;
+                    formRoomTab.value = 'inside';
+                    currentView.value = 'form';
+                };
+
+                // --- 行程天數動態管理 ---
+                const addDay = () => {
+                    formFields.value.dailySchedules.push({
+                        date: '',
+                        city: 'rome',
+                        dockTime: '',
+                        description: '',
+                        isSeaDay: false
+                    });
+                };
+                const removeDay = (index) => {
+                    formFields.value.dailySchedules.splice(index, 1);
+                };
+
+                // --- 保存與過檔審查 (包含駁回封存) ---
+                const handleSave = (targetStatus) => {
+                    if (!formFields.value.code || !formFields.value.shipName) {
+                        triggerToast('請填寫必填欄位 (* 標誌)', 'warning');
+                        return;
+                    }
+                    if (isDateInvalid.value) {
+                        triggerToast('結束日期不可早於出發日期', 'warning');
+                        return;
+                    }
+
+                    const startLabel = cityOptions.find(c => c.value === formFields.value.startCity)?.label || '';
+                    const endLabel = cityOptions.find(c => c.value === formFields.value.endCity)?.label || '';
+
+                    let finalRecord = {
+                        ...formFields.value,
+                        startLocation: startLabel,
+                        endLocation: endLabel,
+                        approvalStatus: targetStatus
+                    };
+
+                    // 更新歷史審核變動紀錄
+                    if (targetStatus === 'archived') {
+                        const newHistory = [
+                            {
+                                id: Date.now().toString(),
+                                time: '2026-06-29 11:52:10',
+                                operator: 'Admin Zoey',
+                                action: '審核不通過並封存',
+                                details: '管理員 Zoey 駁回此 API 變更或內容異動，強制歸入封存區。'
+                            },
+                            ...(finalRecord.historyLogs || [])
+                        ];
+                        finalRecord.historyLogs = newHistory;
+                        finalRecord.apiLogs = [];
+                    } else if (targetStatus === 'published' && editingRecord.value?.apiLogs?.length > 0) {
+                        const newHistory = [
+                            {
+                                id: Date.now().toString(),
+                                time: '2026-06-29 11:52:10',
+                                operator: 'Admin Zoey',
+                                action: '完成審核並上架',
+                                details: '手動核對 API 異動資訊，確認價格及行程無誤，重新發表上架。'
+                            },
+                            ...(finalRecord.historyLogs || [])
+                        ];
+                        finalRecord.historyLogs = newHistory;
+                        finalRecord.apiLogs = [];
+                    } else if (targetStatus === 'published') {
+                        const newHistory = [
+                            {
+                                id: Date.now().toString(),
+                                time: '2026-06-29 11:52:10',
+                                operator: 'Admin Zoey',
+                                action: '手動更新並上架',
+                                details: '管理員 Zoey 修改了航線細節與房型狀態，完成發表。'
+                            },
+                            ...(finalRecord.historyLogs || [])
+                        ];
+                        finalRecord.historyLogs = newHistory;
+                    }
+
+                    if (editingRecord.value) {
+                        dataSource.value = dataSource.value.map(item => item.key === editingRecord.value.key ? finalRecord : item);
+                        if (targetStatus === 'archived') {
+                            triggerToast('該航線已成功「駁回並封存」！', 'error');
+                        } else {
+                            triggerToast('修改資訊已順利保存！');
+                        }
+                    } else {
+                        finalRecord.key = Date.now().toString();
+                        finalRecord.historyLogs = [
+                            { id: 'h1', time: '2026-06-29 11:52:10', operator: 'Admin Zoey', action: '建立航線', details: '手動新增郵輪航線與行程配置。' }
+                        ];
+                        dataSource.value = [finalRecord, ...dataSource.value];
+                        triggerToast('成功新增郵輪航線設定！');
+                    }
+
+                    currentView.value = 'list';
+                };
+
+                // 移除 iframe 環境不相容的原生 confirm()，升級為 AntD 專業 Modal
+                const confirmDelete = (key) => {
+                    antd.Modal.confirm({
+                        title: '確認要刪除該航線？',
+                        content: '此項變更為永久刪除且無法復原，請確認是否繼續。',
+                        okText: '確認刪除',
+                        okType: 'danger',
+                        cancelText: '取消',
+                        onOk() {
+                            dataSource.value = dataSource.value.filter(item => item.key !== key);
+                            triggerToast('航線已安全刪除');
+                        }
+                    });
+                };
+
+                return {
+                    sidebarSelection,
+                    currentView,
+                    activeTab,
+                    searchText,
+                    startPortFilter,
+                    endPortFilter,
+                    pendingTypeFilter,
+                    dateFilter,
+                    expandedKeys,
+                    formTab,
+                    formRoomTab,
+                    formFields,
+                    editingRecord,
+                    currentTabs,
+                    roomKeys,
+                    roomLabelMap,
+                    cityOptions,
+                    regionOptions,
+                    filteredData,
+                    isDateInvalid,
+                    renderMarkdown,
+                    getRouteStatus,
+                    shouldShowTag,
+                    getCountByStatus,
+                    expandAll,
+                    collapseAll,
+                    simulateApiUpdate,
+                    openCreateForm,
+                    openEditForm,
+                    addDay,
+                    removeDay,
+                    handleSave,
+                    confirmDelete,
+                    triggerToast,
+                    switchSidebar,
+                    resetToDashboard,
+                    getStatusLabel,
+                    getBadgeClass,
+                    handleSeaDayChange
+                };
+            }
+        });
+
+        // 初始化 Day.js 外掛 (確保 Date 相關元件於瀏覽器渲染正常)
+        dayjs.extend(dayjs_plugin_customParseFormat);
+        dayjs.extend(dayjs_plugin_weekday);
+        dayjs.extend(dayjs_plugin_localeData);
+        dayjs.extend(dayjs_plugin_weekOfYear);
+        dayjs.extend(dayjs_plugin_weekYear);
+        dayjs.extend(dayjs_plugin_advancedFormat);
+        dayjs.extend(dayjs_plugin_quarterOfYear);
+
+        // 掛載 Ant Design Vue 全域組件
+        app.use(antd);
+        app.mount('#app');
+    </script>
+</body>
+</html>
